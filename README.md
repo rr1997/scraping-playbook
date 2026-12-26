@@ -19,7 +19,7 @@ Every script uses only Python's standard library or plain browser JavaScript. No
 | Area | What you get | How |
 |---|---|---|
 | **LeetCode** | Discuss interview posts with full text, every problem, company-wise lists, contest ratings, NeetCode patterns | Public GraphQL API and GitHub data, no sign-in |
-| **Gmail** | Your threads with chosen companies, people and contacts, each phone number shown next to the line it came from | Your own Chrome, read-only |
+| **Gmail** | Your threads with chosen companies, people and contacts, each phone number shown next to the line it came from | Your own Chrome, read-only; `gmail_tools.py` turns search results and threads into rows |
 | **LinkedIn, Naukri and other social sites** | Company pages, job ads, posts; hiring signals with their source and date | Your Chrome, read-only, at human pace; public pages first |
 | **Any website** | Items, text, tables and contacts from public pages, sitemaps and Excel registers | Polite HTTP, or a throwaway headless Chrome for pages built by JavaScript |
 
@@ -106,16 +106,46 @@ python3 tests/run_all.py --live     # plus the live checks against the real site
 
 | Stage | What it checks |
 |---|---|
-| **unit** (32 tests, offline) | **HTML toolkit:** CSS selectors, broken markup, 6,000-level nesting, text, links, tables. **Polite fetcher:** robots.txt (including unreachable ones and fractional Crawl-delay), retry after 429, giving up on 500, cache, pagination with duplicate pages, sitemaps, character sets, files. **LeetCode tool:** paging stops at the date limit, resumes after a failure, refuses ignored tags, reports the 3,000 cap; problems, company lists, ratings and NeetCode, against a fake API. **Batching and merging:** missing and skipped results. **Contacts:** real phone numbers kept; dial-ins, IDs, prices and your own number dropped; mail-domain check; de-duplication. **Also:** Excel reading, Gmail searches, template filling, and every script's `--help`. |
-| **browser** (10 tests, headless Chrome on local stand-in pages) | **Fake Gmail** with real class names: paging, empty searches, the relevance warning; threads read three at a time, quotes removed, failures reported. **LinkedIn:** company, jobs and posts pages; profiles skipped; security checks stop the run. **Naukri:** job cards and block pages. **General:** infinite scroll, file downloads, the command line with robots.txt. |
+| **unit** (34 tests, offline) | **HTML toolkit:** CSS selectors, broken markup, 6,000-level nesting, text, links, tables. **Polite fetcher:** robots.txt (including unreachable ones and fractional Crawl-delay), retry after 429, giving up on 500, cache, pagination with duplicate pages, sitemaps, character sets, files. **LeetCode tool:** paging stops at the date limit, resumes after a failure, refuses ignored tags, reports the 3,000 cap; problems, company lists, ratings and NeetCode, against a fake API. **Batching and merging:** missing and skipped results. **Contacts:** real phone numbers kept; dial-ins, IDs, prices and your own number dropped; mail-domain check; de-duplication. **Gmail tools:** thread picking, noise dropped, unfinished searches, flattening to messages. **Also:** Excel reading, Gmail searches, template filling, and every script's `--help`. |
+| **browser** (11 tests, headless Chrome on local stand-in pages) | **Fake Gmail** with real class names: paging, empty searches, the relevance warning; threads read three at a time, quotes removed, failures reported. **LinkedIn**, in both the old and the December 2026 layout: company, jobs and posts pages; profiles skipped; security checks stop the run. **Naukri:** job cards and block pages. **General:** infinite scroll, file downloads, the command line with robots.txt. |
 | **live** (4 tests, network) | **LeetCode:** tag checks, recent Google posts with bodies, the problem list. **GitHub data:** company lists, ratings, NeetCode 150. **Practice site:** books.toscrape.com (11 Travel and 32 Mystery books, the duplicate page caught). **JavaScript page:** quotes.toscrape.com/js read with headless Chrome. |
+
+**Checked in a real signed-in browser too (read-only, December 2026):**
+- **LinkedIn:** three pages, which led to the parser updates for LinkedIn's new layout.
+- **Gmail:** one search, with only the counts looked at: 50 threads on page one, each with an id, people, subject
+  and date.
 
 **The skill itself was evaluated with Anthropic's skill-creator.** The same four tasks were run by agents with and
 without the skill; see [Evaluation](#evaluation).
 
 ## Evaluation
 
-__EVAL__
+The skill was tested the way Anthropic's skill-creator recommends:
+- Four realistic tasks.
+- Each run by a fresh agent with the skill, and by another agent without it.
+- Both graded against checks written before the runs.
+
+| Task | With the skill | Without | Time with / without |
+|---|---|---|---|
+| Recent Google L4/L5 interview posts from LeetCode Discuss, as a CSV | 5/5 | 5/5 | 15 min / 30 min |
+| Every Travel and Mystery book on books.toscrape.com, with average prices | 4/4 | 4/4 | 6 min / 5 min |
+| A plan to pull recruiter threads from Gmail (plan only, inbox not opened) | 7/7 | 5/7 | 18 min / 19 min |
+| A plan to check which five forwarders are hiring, using LinkedIn (plan only) | 7/7 | 7/7 | 11 min / 13 min |
+| **All four** | **100%** | **93%** | **12.5 / 16.6 min on average** |
+
+**What the numbers don't show:**
+- **LeetCode:** without the skill, the agent had to discover LeetCode's API and write its own scraper, which took twice
+  as long.
+- **Gmail:**
+  - Without the skill, the plan asked you to create a Gmail App Password, a credential you'd have to manage and
+    revoke.
+  - With the skill, the work stays read-only in your own Chrome tab, and every phone number is checked against the
+    line it came from.
+- **The data tasks:** these pass either way, because a strong model can scrape a practice site or call an API on its
+  own. The skill adds speed, the safety rules and the traps it already knows: ignored LeetCode tags, the 3,000-result
+  cap, duplicate pages, and LinkedIn's December 2026 changes.
+
+The tasks and their checks are in [`skills/scraping-playbook/evals/`](skills/scraping-playbook/evals).
 
 ## Folder map
 
@@ -125,7 +155,8 @@ skills/scraping-playbook/
   references/              one page per site: leetcode, gmail, linkedin-and-social, websites-and-lists,
                            chrome-devtools (driving your Chrome), extraction-agents (batches + parallel agents)
   scripts/                 leetcode.py, polite_fetch.py, htmlkit.py, contacts.py, xlsx_to_csv.py,
-                           batch_prep.py, merge_results.py, gmail_queries.py, fill_template.py, chrome_extract.mjs
+                           batch_prep.py, merge_results.py, gmail_queries.py, gmail_tools.py, fill_template.py,
+                           chrome_extract.mjs
   scripts/browser/         extract_page, extract_items, autoscroll, gmail_search, gmail_threads,
                            linkedin_page, naukri_jobs (run in a browser tab)
   evals/                   the four test tasks and what a good result looks like
