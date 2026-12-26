@@ -1,0 +1,14 @@
+# Which door to use: the cheapest one that works. Rendered by docs/build_images.py
+...@_style
+direction: down
+
+need: "What do you want to collect?" {class: say}
+api: "1 · A public API or dataset\nLeetCode GraphQL: posts, problems\nGitHub data: company lists, ratings, patterns\nleetcode.py" {class: done}
+http: "2 · Plain HTTP, politely\npublic pages, sitemaps, Excel registers\nrobots.txt · pauses · retries · cache\npolite_fetch.py · contacts.py · xlsx_to_csv.py" {class: step}
+headless: "3 · A throwaway headless Chrome\npublic pages drawn by JavaScript\nno sign-in · images blocked\nchrome_extract.mjs + browser/*.js" {class: data}
+mine: "4 · Your own Chrome, read-only\nGmail · LinkedIn · Naukri · YouTube\nyour own tab · human pace · stop at any check\ngmail_search.js · linkedin_page.js · naukri_jobs.js" {class: say}
+
+need -> api: "already published?"
+api -> http: "no API"
+http -> headless: "text missing in the HTML"
+headless -> mine: "needs your sign-in"

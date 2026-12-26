@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+.cache/
+.mx-cache.json
+tests/out/
+# scraped data and agent work folders never belong in git
+data/
+work/
+*.jsonl

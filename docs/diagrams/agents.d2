@@ -1,0 +1,19 @@
+# Free text to structured rows with parallel agents. Rendered by docs/build_images.py
+...@_style
+direction: down
+
+raw: "posts.jsonl\n1,154 Discuss posts" {class: file}
+prep: "batch_prep.py\nclean · filter · ~110k characters per batch" {class: step}
+batches: "" {
+  grid-columns: 3
+  grid-gap: 24
+  style.fill: transparent
+  style.stroke-width: 0
+  a1: "agent 1\nbatch_01 → result_01" {class: ai}
+  a2: "agent 2\nbatch_02 → result_02" {class: ai}
+  a3: "agent N\nbatch_NN → result_NN" {class: ai}
+}
+merge: "merge_results.py\nmissing batches · skipped rows · groups" {class: step}
+out: "questions + topics\n448 questions · 191 topics" {class: done}
+
+raw -> prep -> batches -> merge -> out
