@@ -77,7 +77,7 @@ posts, around 10 minutes".
 | LeetCode posts, problems, company lists, ratings, patterns | public GraphQL API + GitHub data | `scripts/leetcode.py`, see `references/leetcode.md` |
 | Public pages, sitemaps, registers, contact pages | plain HTTP | `scripts/polite_fetch.py`, `contacts.py`, `xlsx_to_csv.py`, see `references/websites-and-lists.md` |
 | Public pages whose content is drawn by JavaScript | throwaway headless Chrome | `scripts/chrome_extract.mjs` + `scripts/browser/*.js` |
-| The user's Gmail | the user's signed-in Chrome | `gmail_queries.py`, `browser/gmail_search.js`, `browser/gmail_threads.js`, see `references/gmail.md` |
+| The user's Gmail | the user's signed-in Chrome | `gmail_queries.py`, `browser/gmail_search.js`, `gmail_tools.py pick`, `browser/gmail_threads.js`, `gmail_tools.py flatten`, see `references/gmail.md` |
 | LinkedIn, Naukri, YouTube, Reddit, Discord, Instagram | the user's Chrome or public pages | `browser/linkedin_page.js`, `browser/naukri_jobs.js`, see `references/linkedin-and-social.md` |
 | Anything in the user's Chrome | Chrome DevTools MCP (`chrome-devtools-*` tools) | `scripts/fill_template.py`, see `references/chrome-devtools.md` |
 
@@ -152,6 +152,7 @@ later and Chrome.
 | `browser/linkedin_page.js`, `browser/naukri_jobs.js` | Read-only readers for LinkedIn pages and Naukri search results |
 | `fill_template.py` | Fills a browser script's `__ARGS__` and strips its header, ready to paste into `evaluate_script`; splits long id lists with `--chunk` |
 | `gmail_queries.py` | Gmail search strings for a set of companies (domains, names, hiring systems, sent mail, LinkedIn messages) |
+| `gmail_tools.py` | `pick` (search results to thread ids, noise dropped, unfinished searches reported), `flatten` (read threads to one row per message, ready for `contacts.py`) |
 | `batch_prep.py`, `merge_results.py` | Batches for parallel extraction agents, then a checked merge |
 | `contacts.py` | `extract` (emails and phones with their source lines), `mx` (does the domain accept mail), `dedupe` (one row per company) |
 | `xlsx_to_csv.py` | Excel registers to CSV, with `--drop-cols` for columns you must not keep |

@@ -26,6 +26,7 @@ import batch_prep  # noqa: E402
 import contacts  # noqa: E402
 import fill_template  # noqa: E402
 import gmail_queries  # noqa: E402
+import gmail_tools  # noqa: E402
 import htmlkit  # noqa: E402
 import leetcode  # noqa: E402
 import merge_results  # noqa: E402
@@ -611,6 +612,60 @@ class TestGmailAndTemplates(TempDir):
             for args in (None, {"limit": 3}):
                 code = fill_template.fill(f.read_text(), args, {}) if args else f.read_text()
                 self.assertIsNone(fill_template.node_check(code), f"{f.name} with {args}")
+
+
+class TestGmailTools(TempDir):
+    def search_file(self, name, account, results, relevance=False):
+        Path(name).write_text(json.dumps({"account": account, "results": results, "relevanceMode": relevance}))
+
+    def test_pick_dedupes_drops_noise_and_reports_unfinished_searches(self):
+        row = lambda th, people, d="Mon, 1 Dec 2026, 10:00": {"th": th, "s": people, "d": d, "sub": "x"}
+        self.search_file("s1.json", 0, {
+            "dom": {"q": "from:acme.in", "pages": ["p1 1–50 of 120 [900ms]"],
+                    "rows": [row("t1", [["Priya", "priya@acme.in"], ["Me", "me@gmail.com"]]),
+                             row("t2", [["Naukri", "alerts@naukri.com"], ["Me", "me@gmail.com"]]),
+                             row("t3", [["LinkedIn", "inmail-hit-reply@linkedin.com"]]),
+                             row("t4", [["Old", "old@acme.in"]], "Tue, Dec 3, 2023 at 2:05 PM")]},
+            "sent": {"q": "in:sent acme", "pages": ["p1 1–2 of 2 [500ms]"], "rows": [row("t1", [["Me", "me@gmail.com"]])]}})
+        with captured_stdout() as out:
+            code = gmail_tools.main(["pick", "s1.json", "--own", "me@gmail.com", "--since", "2024-01-01", "--out", "w"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(Path("w/thread_ids.json").read_text()), ["t1", "t3"],
+                         "naukri-only and pre-2024 threads dropped; LinkedIn messages kept; t1 once")
+        rep = json.loads(Path("w/pick_report.json").read_text())
+        self.assertEqual(rep["dropped"], {"noise_senders": 1, "older_than_since": 1})
+        self.assertEqual(rep["incomplete"], {"dom": 2}, "50 of 120 read: continue from page 2")
+        self.assertEqual(json.loads(out.getvalue())["threads_found"], 4)
+        self.search_file("s2.json", 2, {})
+        with captured_stdout():
+            self.assertEqual(gmail_tools.main(["pick", "s1.json", "s2.json", "--out", "w2"]), 1, "accounts must not mix")
+
+    def test_flatten_rows_failures_and_dates(self):
+        threads = [
+            {"a": 0, "th": "t1", "subj": "Interview", "msgs": [
+                {"fn": "Priya", "fe": "Priya@Acme.in", "d": "Mon, Dec 1, 2026 at 10:00 AM", "to": "me@gmail.com",
+                 "body": "Call +91 98765 43210", "links": ["tel:+919876543210"]},
+                {"fn": "Me", "fe": "me@gmail.com", "d": "Mon, 1 Dec 2026, 11:00", "body": "Thanks"}]},
+            {"a": 0, "th": "t2", "err": "EMPTY status 200 length 10"},
+            {"a": 0, "th": "t9", "subj": "old", "msgs": [{"fn": "X", "fe": "x@acme.in", "d": "3 Dec 2022", "body": "hi"}]},
+        ]
+        Path("r1.json").write_text(json.dumps(threads))
+        Path("r2.json").write_text(json.dumps([threads[0]]))  # the same thread read twice
+        with captured_stdout() as out:
+            gmail_tools.main(["flatten", "r1.json", "r2.json", "--own", "me@gmail.com", "--since", "2024-01-01",
+                              "--out", "w/messages.jsonl"])
+        rows = read_jsonl("w/messages.jsonl")
+        self.assertEqual([(r["mid"], r["fe"], r["date"], r["own"]) for r in rows],
+                         [("0:t1:0", "priya@acme.in", "2026-12-01", False), ("0:t1:1", "me@gmail.com", "2026-12-01", True)])
+        self.assertEqual(rows[0]["gmail"], "https://mail.google.com/mail/u/0/#all/t1")
+        self.assertEqual(json.loads(Path("w/failed_ids_u0.json").read_text()), ["t2"])
+        stats = json.loads(out.getvalue())
+        self.assertEqual((stats["threads"], stats["messages"], stats["threads_older_than_since"]), (1, 2, 1))
+        with captured_stdout():
+            contacts.main(["extract", "w/messages.jsonl", "--text-field", "body", "--links-field", "links",
+                           "--id-field", "mid", "--country", "91", "--out", "c.json"])
+        self.assertEqual(json.loads(Path("c.json").read_text())[0]["phones"][0]["phone"], "+919876543210",
+                         "flatten output feeds contacts.py directly")
 
 
 class TestCommandLines(unittest.TestCase):

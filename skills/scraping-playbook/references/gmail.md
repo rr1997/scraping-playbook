@@ -36,14 +36,24 @@ deleted, archived, labelled or marked as read.
    - If `relevanceMode` is true, Gmail is sorting by "most relevant" and hides exact matches. Switch the search
      results sort to "Most recent" once, tell the user you did, and run again.
 4. **Pick threads.**
-   - Combine the rows from every search and de-duplicate by `th`.
-   - Drop newsletters and job-board digests by sender domain.
-   - Note how many threads each search found; that count goes in the report.
+
+   ```bash
+   python3 <skill>/scripts/gmail_tools.py pick ~/Downloads/search_u0*.json --own <the user's address> \
+       --since 2024-01-01 --out work/u0
+   ```
+
+   - It combines the rows from every search and de-duplicates them by thread.
+   - It drops threads whose other senders are all job boards, newsletters or course sites. LinkedIn is kept,
+     because recruiters' InMails arrive from it. Add more noise domains with `--noise-file`.
+   - It writes `thread_ids.json`, and a report with the threads each search found (that count goes in your
+     summary).
+   - The report also lists searches that stopped early, with the page to continue from. Run `gmail_search.js`
+     again with `start` set to that page.
 5. **Read the threads, about 300 per call.**
 
    ```bash
    python3 <skill>/scripts/fill_template.py <skill>/scripts/browser/gmail_threads.js \
-       --set ids=@work/thread_ids.json --set account=0 --set saveAs=threads_u0_{n}.json \
+       --set ids=@work/u0/thread_ids.json --set account=0 --set saveAs=threads_u0_{n}.json \
        --chunk ids=300 --out-dir work/js
    ```
 
@@ -53,10 +63,18 @@ deleted, archived, labelled or marked as read.
    - Threads that fail (`err: EMPTY ...`) are listed in `failed`. Run those ids again a minute later.
    - The script reads three threads at a time; don't raise that.
 6. **Analyse.**
-   - Each message has: `fn`/`fe` (from name and email), `d` (date), `to`, `cc`, `rt` (reply-to), `body` (without
-     quoted replies) and `links` (LinkedIn profile, tel:, mailto:, Calendly, WhatsApp).
-   - Get contacts with `contacts.py extract`. Use `--text-field body` on flattened messages and
-     `--own <the user's addresses and numbers>`.
+   - Flatten the downloads into one row per message:
+
+     ```bash
+     python3 <skill>/scripts/gmail_tools.py flatten ~/Downloads/threads_u0_*.json --own <the user's address> \
+         --since 2024-01-01 --out work/messages.jsonl
+     ```
+
+     Each row has `mid`, `subj`, `fn`/`fe` (from name and email), `date`, `to`, `cc`, `rt` (reply-to), `body`
+     (without quoted replies), `links` (LinkedIn profile, tel:, mailto:, Calendly, WhatsApp), `own` (the user
+     wrote it) and a `gmail` link. Threads that failed to load are listed in `failed_ids_u<N>.json`.
+   - Get contacts with `contacts.py extract work/messages.jsonl --text-field body --links-field links --id-field
+     mid --own <the user's addresses and numbers>`.
    - Classify each thread: a recruiter conversation, automated application mail, a LinkedIn notification, or the
      user's own outreach.
    - Match applications to outcomes by job id, where one exists.
