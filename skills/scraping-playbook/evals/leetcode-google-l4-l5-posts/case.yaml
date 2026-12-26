@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: leetcode-google-l4-l5-posts
+expected_outcome: |
+  posts.csv lists recent LeetCode Discuss posts about Google interviews (dated within the last 30 days, each with a leetcode.com/discuss/post link and a level column), and summary.md states how many were found. The company filter was checked to really filter.

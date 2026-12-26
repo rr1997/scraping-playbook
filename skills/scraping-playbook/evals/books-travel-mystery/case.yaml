@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: books-travel-mystery
+expected_outcome: |
+  books.csv has 11 Travel and 32 Mystery books (43 rows, no duplicates) with numeric prices, ratings 1-5, stock flags and absolute product URLs; summary.md gives counts and correct average prices per category.
