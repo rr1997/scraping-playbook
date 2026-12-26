@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Search results - Gmail (fixture)</title>
+  <script>var GLOBALS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 'ik_test_123'];</script>
+  <style>.hidden { display: none }</style>
+</head>
+<body>
+  <!-- A stand-in for Gmail's search list: same class names as the real page (tr.zA, .Dj, .bog, .y2, td.xW). -->
+  <div role="main">
+    <div class="Dj"><span id="label"></span></div>
+    <div class="Dj hidden">1–50 of 999 (a hidden label that must be ignored)</div>
+    <table><tbody id="list"></tbody></table>
+    <div id="empty"></div>
+    <div id="rel"></div>
+  </div>
+  <script>
+    const TOTALS = { 'from:(acme.in) recruiter': 120, 'nothing here': 0, 'relevance test': 7 };
+    function render() {
+      const h = decodeURIComponent(location.hash.replace(/\+/g, '%20'));
+      const m = h.match(/^#search\/(.*?)(?:\/p(\d+))?$/);
+      const list = document.getElementById('list');
+      list.innerHTML = '';
+      document.getElementById('label').textContent = '';
+      document.getElementById('empty').textContent = '';
+      document.getElementById('rel').innerHTML = '';
+      if (!m) return;
+      const q = m[1];
+      const page = Number(m[2] || 1);
+      const total = TOTALS[q] || 0;
+      setTimeout(() => { // Gmail renders after a short delay
+        if (!total) { document.getElementById('empty').textContent = 'No messages matched your search.'; return; }
+        const from = (page - 1) * 50 + 1;
+        const to = Math.min(page * 50, total);
+        document.getElementById('label').textContent = `${from}–${to} of ${total}`;
+        for (let i = from; i <= to; i++) {
+          const tr = document.createElement('tr');
+          tr.className = 'zA';
+          tr.innerHTML = `<td><span email="r${i}@acme.in" name="Recruiter ${i}">Recruiter ${i}</span></td>`
+            + `<td><div data-legacy-thread-id="${q.length}x${i}" data-thread-id="#thread-f:${i}">`
+            + `<span class="bog">Subject ${i}</span><span class="y2"> - snippet ${i}</span></div></td>`
+            + `<td class="xW"><span title="Mon, 1 Dec 2026, 10:${String(i % 60).padStart(2, '0')}">1 Dec</span></td>`
+            + `<td><span class="bx0">${i % 3 ? '' : '2'}</span></td>`;
+          list.appendChild(tr);
+        }
+        if (q === 'relevance test') document.getElementById('rel').innerHTML = '<button>Showing most relevant</button>';
+      }, 150);
+    }
+    window.addEventListener('hashchange', render);
+    render();
+  </script>
+</body>
+</html>

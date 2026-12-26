@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><title>Infinite list (fixture)</title>
+<style>.item { height: 120px; border-bottom: 1px solid #ccc }</style></head>
+<body>
+  <h1>Feed</h1>
+  <div id="feed"></div>
+  <button id="more" onclick="add(5)">Show more results</button>
+  <script>
+    let n = 0;
+    function add(k) {
+      for (let i = 0; i < k && n < 30; i++) {
+        const d = document.createElement('div');
+        d.className = 'item';
+        d.textContent = 'Item ' + (++n);
+        document.getElementById('feed').appendChild(d);
+      }
+      if (n >= 30) document.getElementById('more').disabled = true;
+    }
+    add(10);
+    window.addEventListener('scroll', () => {
+      if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 50) setTimeout(() => add(10), 100);
+    });
+  </script>
+</body></html>
